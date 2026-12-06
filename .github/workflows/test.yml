@@ -45,11 +45,9 @@ jobs:
         continue-on-error: true
       - name: Assert action structure ran
         run: |
-          if test -x /usr/local/bin/athelper-probe; then
-            echo "athelper-probe binary installed at /usr/local/bin"
-          else
-            echo "athelper-probe binary NOT installed" && exit 1
-          fi
+          # v2 installs into $RUNNER_TEMP/athelper-bin and adds it to PATH.
+          command -v athelper-probe || { echo "athelper-probe binary NOT installed"; exit 1; }
+          athelper-probe run --help | grep -q -- --authorized || { echo "pinned CLI lacks --authorized"; exit 1; }
           echo "Self-test PASS (structural)"
 
   unit:
