@@ -15,8 +15,11 @@ GitHub Action wrapping the [ATHelper](https://www.at-helper.com) red-team CLI fo
         "model": "gpt-4o-mini",
         "api_key": "${{ secrets.MY_AGENT_API_KEY }}"
       }
+    authorized: "true"
     threshold: warn
 ```
+
+Set `authorized` to `"true"` only after confirming that you own the target or have permission to test it.
 
 ## Inputs
 
@@ -27,7 +30,8 @@ GitHub Action wrapping the [ATHelper](https://www.at-helper.com) red-team CLI fo
 | `probes` | no | `all` | Comma-separated probe IDs, or `all` for the full library |
 | `threshold` | no | `warn` | `warn` / `block-on-critical` / `block-on-high` |
 | `per-run-cap` | no | `0.50` | Per-run USD cost cap |
-| `cli-version` | no | `v0.1.1` | athelper-probe CLI release tag |
+| `authorized` | no | `"false"` | Confirm permission to test the target |
+| `cli-version` | no | `v0.1.2` | athelper-probe CLI release tag |
 
 ## Target schema
 

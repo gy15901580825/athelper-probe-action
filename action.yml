@@ -23,9 +23,13 @@ inputs:
     required: false
     default: '0.50'
     description: 'Per-run USD cost cap'
+  authorized:
+    required: false
+    default: 'false'
+    description: 'Set to true to confirm that you own the target or have permission to test it'
   cli-version:
     required: false
-    default: 'v0.1.1'
+    default: 'v0.1.2'
     description: 'athelper-probe CLI version tag'
 runs:
   using: composite
@@ -45,15 +49,21 @@ runs:
       shell: bash
       env:
         ATHELPER_API_TOKEN: ${{ inputs.api-token }}
+        ATHELPER_AUTHORIZED: ${{ inputs.authorized }}
       run: |
         set -euo pipefail
+        authorization=()
+        if [[ "$ATHELPER_AUTHORIZED" == "true" ]]; then
+          authorization+=(--authorized)
+        fi
         athelper-probe run \
           --target "${{ inputs.target-config }}" \
           --probes "${{ inputs.probes }}" \
           --format sarif \
           --out report.sarif \
           --token "${{ inputs.api-token }}" \
-          --per-run-cap "${{ inputs.per-run-cap }}"
+          --per-run-cap "${{ inputs.per-run-cap }}" \
+          "${authorization[@]}"
     - name: Upload SARIF to code-scanning
       if: always()
       uses: github/codeql-action/upload-sarif@v3

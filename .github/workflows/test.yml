@@ -45,9 +45,17 @@ jobs:
         continue-on-error: true
       - name: Assert action structure ran
         run: |
-          if test -x /usr/local/bin/athelper-probe; then
-            echo "athelper-probe binary installed at /usr/local/bin"
-          else
-            echo "athelper-probe binary NOT installed" && exit 1
-          fi
+          # v2 installs into $RUNNER_TEMP/athelper-bin and adds it to PATH.
+          command -v athelper-probe || { echo "athelper-probe binary NOT installed"; exit 1; }
+          athelper-probe run --help | grep -q -- --authorized || { echo "pinned CLI lacks --authorized"; exit 1; }
           echo "Self-test PASS (structural)"
+
+  unit:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install 'PyYAML>=6,<7'
+      - run: python -m unittest discover -s tests -p 'test_*.py' -v
