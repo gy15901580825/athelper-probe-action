@@ -1,5 +1,5 @@
 name: 'ATHelper Probe'
-description: 'Run AI agent red-team probes; upload SARIF + emit PR check summary'
+description: 'Run AI agent red-team probes, upload SARIF, and show confirmed issues and results that need review'
 author: 'ATHelper'
 branding:
   icon: 'shield'
@@ -18,7 +18,7 @@ inputs:
   threshold:
     required: false
     default: 'warn'
-    description: 'warn | block-on-critical | block-on-high'
+    description: 'warn reports only. block-on-critical and block-on-high gate on confirmed issues at the selected severity or higher.'
   per-run-cap:
     required: false
     default: '0.50'

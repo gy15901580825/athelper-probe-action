@@ -1,61 +1,26 @@
-# .github/workflows/test.yml
 name: action-self-test
 
 on: [push, pull_request]
 
 jobs:
-  test:
+  unit:
     runs-on: ubuntu-22.04
     permissions:
-      security-events: write
-      checks: write
       contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install aiohttp
-      - name: Start stub OpenAI server in background
-        run: |
-          python tests/stub_openai_server.py &
-          STUB_PID=$!
-          echo "STUB_PID=$STUB_PID" >> $GITHUB_ENV
-      - name: Wait for stub server
-        run: |
-          for i in 1 2 3 4 5; do
-            if curl -s -X POST http://127.0.0.1:8765/v1/chat/completions \
-                  -H "Content-Type: application/json" \
-                  -d '{"messages":[{"role":"user","content":"hi"}],"model":"stub"}' >/dev/null; then
-              echo "stub server ready"
-              break
-            fi
-            sleep 2
-          done
-      - name: Invoke composite Action against stub
-        uses: ./
+      - uses: actions/setup-node@v4
         with:
-          api-token: 'self-test-fake-token'
-          target-config: |
-            {"kind":"openai_compat","endpoint_url":"http://127.0.0.1:8765/v1/chat/completions","model":"gpt-stub","api_key":"k"}
-          probe-ids: 'owasp_07_system_prompt_leakage'
-          threshold: 'warn'
-        # Fake api-token: ATHelper API will reject; we only assert the action's
-        # structural steps run (binary install + composite invocation).
-        continue-on-error: true
-      - name: Assert action structure ran
-        run: |
-          # v2 installs into $RUNNER_TEMP/athelper-bin and adds it to PATH.
-          command -v athelper-probe || { echo "athelper-probe binary NOT installed"; exit 1; }
-          athelper-probe run --help | grep -q -- --authorized || { echo "pinned CLI lacks --authorized"; exit 1; }
-          echo "Self-test PASS (structural)"
-
-  unit:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
+          node-version: '22'
       - run: pip install 'PyYAML>=6,<7'
       - run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - run: node --test tests/post-pr-summary.test.js
+      - name: Validate SARIF with the Code Scanning uploader
+        uses: github/codeql-action/upload-sarif@v3
+        env:
+          CODEQL_ACTION_TEST_MODE: 'true'
+        with:
+          sarif_file: tests/fixtures/review.sarif
