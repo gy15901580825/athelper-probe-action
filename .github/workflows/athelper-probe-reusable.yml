@@ -16,6 +16,7 @@ on:
         required: false
         type: string
         default: 'warn'
+        description: 'warn reports only. block-on-critical and block-on-high gate on confirmed issues at the selected severity or higher.'
       per-run-cap:
         required: false
         type: string
@@ -23,7 +24,7 @@ on:
       cli-version:
         required: false
         type: string
-        default: 'v0.1.0'
+        default: 'v0.1.2'
     secrets:
       api-token:
         required: true
@@ -38,11 +39,11 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
-      - uses: gy15901580825/athelper-probe-action@v1
+      - uses: gy15901580825/athelper-probe-action@v3
         with:
           api-token: ${{ secrets.api-token }}
           target-config: ${{ inputs.target-config }}
-          probe-ids: ${{ inputs.probe-ids }}
+          probes: ${{ inputs.probe-ids || 'all' }}
           threshold: ${{ inputs.threshold }}
           per-run-cap: ${{ inputs.per-run-cap }}
           cli-version: ${{ inputs.cli-version }}

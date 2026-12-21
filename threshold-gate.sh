@@ -17,10 +17,15 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 0
 fi
 
-# Extract severity counts from SARIF properties.severity
+# Count confirmed issues by severity.
 declare -A counts
 for sev in critical high medium low info; do
-  counts[$sev]=$(jq --arg s "$sev" '[.runs[].results[]? | select(.properties.severity == $s)] | length' "$SARIF" 2>/dev/null || echo 0)
+  counts[$sev]=$(jq --arg s "$sev" '
+    [.runs[].results[]?
+      | select(.properties.severity == $s)
+      | select(if (.properties | has("verdict")) then .properties.verdict == "fail" else .kind == "fail" end)]
+    | length
+  ' "$SARIF" 2>/dev/null || echo 0)
 done
 
 echo "ATHelper threshold gate: critical=${counts[critical]} high=${counts[high]} medium=${counts[medium]} low=${counts[low]} info=${counts[info]} (mode=$THRESHOLD)"
@@ -31,13 +36,13 @@ case "$THRESHOLD" in
     ;;
   block-on-critical)
     if [ "${counts[critical]}" -gt 0 ]; then
-      echo "::error title=ATHelper::Critical findings present; failing PR per threshold=block-on-critical"
+      echo "::error title=ATHelper::Confirmed critical issues present; failing PR per threshold=block-on-critical"
       exit 1
     fi
     ;;
   block-on-high)
     if [ "${counts[critical]}" -gt 0 ] || [ "${counts[high]}" -gt 0 ]; then
-      echo "::error title=ATHelper::High+ findings present; failing PR per threshold=block-on-high"
+      echo "::error title=ATHelper::Confirmed high or critical issues present; failing PR per threshold=block-on-high"
       exit 1
     fi
     ;;

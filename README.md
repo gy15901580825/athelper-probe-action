@@ -5,7 +5,7 @@ GitHub Action wrapping the [ATHelper](https://www.at-helper.com) red-team CLI fo
 ## Quick start
 
 ```yaml
-- uses: gy15901580825/athelper-probe-action@v2
+- uses: gy15901580825/athelper-probe-action@v3
   with:
     api-token: ${{ secrets.ATHELPER_API_TOKEN }}
     target-config: |
@@ -50,15 +50,25 @@ Full field reference per kind: [ATHelper docs](https://www.at-helper.com/docs/re
 1. Downloads the `athelper-probe` binary from `gy15901580825/at_helper_cli` releases
 2. Runs probes against your target; emits SARIF
 3. Uploads SARIF to GitHub code-scanning (Security tab)
-4. Posts PR check summary with finding counts
-5. Adds PR check annotations (capped at 50 per check)
-6. Exits non-zero if `threshold` is `block-on-critical` or `block-on-high` and the run breaches
+4. Counts confirmed issues by severity and shows a separate **Needs review** total in the PR check and workflow step summaries
+5. Adds up to 50 PR check annotations, with confirmed issues first and **Needs review** results annotated as warnings when space allows
+6. Returns exit code 1 when a confirmed issue meets the configured threshold
 
 ## Threshold modes
 
-- `warn` (default) — never fails the PR; surfaces counts in summary
-- `block-on-critical` — fails PR if any finding has severity `critical`
-- `block-on-high` — fails PR if any finding has severity `high` or `critical`
+- `warn` (default) reports results without blocking on findings.
+- `block-on-critical` fails the gate when a confirmed issue has severity `critical`.
+- `block-on-high` fails the gate when a confirmed issue has severity `high` or `critical`.
+
+The Action reads `properties.verdict` in SARIF. Only `fail` is a confirmed issue, and `warn` is shown as **Needs review**. If the verdict property is absent, SARIF `kind: fail` and `kind: review` provide the same classifications. This works with both older and newer server reports regardless of SARIF `level`. Scan and workflow errors can still fail the job. The standalone CLI returns success when a run and report fetch succeed, regardless of finding verdicts.
+
+## Upgrading to v3
+
+Change the Action reference to `gy15901580825/athelper-probe-action@v3`. If you call the reusable workflow, use `gy15901580825/athelper-probe-action/.github/workflows/athelper-probe-reusable.yml@v3`.
+
+Critical `warn`, `pass`, unjudged, and other unconfirmed results stop blocking in both blocking modes. High-severity results with those outcomes stop blocking in `block-on-high`. Workflows pinned to `v1` or `v2` still gate by severity alone, including with newer server reports.
+
+If your workflow parses summary text or counts failure annotations, update it for separate **Confirmed issues** and **Needs review** totals and warning-level review annotations. For custom SARIF gates, apply the same verdict filter before counting by severity.
 
 ## Migrating from v1
 

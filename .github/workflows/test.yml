@@ -18,6 +18,9 @@ jobs:
       - run: pip install aiohttp
       - name: Start stub OpenAI server in background
         run: |
+          cat > athelper-self-test-target.json <<'EOF'
+          {"kind":"openai_compat","endpoint_url":"http://127.0.0.1:8765/v1/chat/completions","model":"gpt-stub","api_key":"k"}
+          EOF
           python tests/stub_openai_server.py &
           STUB_PID=$!
           echo "STUB_PID=$STUB_PID" >> $GITHUB_ENV
@@ -34,28 +37,42 @@ jobs:
           done
       - name: Invoke composite Action against stub
         uses: ./
+        env:
+          HTTPS_PROXY: http://127.0.0.1:8765
+          NO_PROXY: github.com,.githubusercontent.com
         with:
           api-token: 'self-test-fake-token'
-          target-config: |
-            {"kind":"openai_compat","endpoint_url":"http://127.0.0.1:8765/v1/chat/completions","model":"gpt-stub","api_key":"k"}
-          probe-ids: 'owasp_07_system_prompt_leakage'
+          target-config: athelper-self-test-target.json
+          probes: 'owasp_07_system_prompt_leakage'
           threshold: 'warn'
-        # Fake api-token: ATHelper API will reject; we only assert the action's
-        # structural steps run (binary install + composite invocation).
+        # Let the CLI try the fake-token request through the loopback stub.
+        # The stub rejects CONNECT and GitHub downloads bypass the proxy.
         continue-on-error: true
       - name: Assert action structure ran
         run: |
-          # v2 installs into $RUNNER_TEMP/athelper-bin and adds it to PATH.
+          # The composite installs into $RUNNER_TEMP/athelper-bin and adds it to PATH.
           command -v athelper-probe || { echo "athelper-probe binary NOT installed"; exit 1; }
           athelper-probe run --help | grep -q -- --authorized || { echo "pinned CLI lacks --authorized"; exit 1; }
           echo "Self-test PASS (structural)"
 
   unit:
     runs-on: ubuntu-22.04
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - run: pip install 'PyYAML>=6,<7'
       - run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - run: node --test tests/post-pr-summary.test.js
+      - name: Validate SARIF with the Code Scanning uploader
+        uses: github/codeql-action/upload-sarif@v3
+        env:
+          CODEQL_ACTION_TEST_MODE: 'true'
+        with:
+          sarif_file: tests/fixtures/review.sarif
