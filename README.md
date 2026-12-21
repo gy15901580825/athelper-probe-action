@@ -66,8 +66,6 @@ The Action reads `properties.verdict` in SARIF. Only `fail` is a confirmed issue
 
 Change the Action reference to `gy15901580825/athelper-probe-action@v3`. If you call the reusable workflow, use `gy15901580825/athelper-probe-action/.github/workflows/athelper-probe-reusable.yml@v3`.
 
-Set `cli-version: v0.1.2` when calling the reusable workflow. Its legacy `v0.1.0` default lacks `--per-run-cap`.
-
 Critical `warn`, `pass`, unjudged, and other unconfirmed results stop blocking in both blocking modes. High-severity results with those outcomes stop blocking in `block-on-high`. Workflows pinned to `v1` or `v2` still gate by severity alone, including with newer server reports.
 
 If your workflow parses summary text or counts failure annotations, update it for separate **Confirmed issues** and **Needs review** totals and warning-level review annotations. For custom SARIF gates, apply the same verdict filter before counting by severity.

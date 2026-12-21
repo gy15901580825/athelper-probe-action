@@ -24,8 +24,7 @@ on:
       cli-version:
         required: false
         type: string
-        default: 'v0.1.0'
-        description: 'Set to v0.1.2 for v3 compatibility. The legacy v0.1.0 default lacks --per-run-cap.'
+        default: 'v0.1.2'
     secrets:
       api-token:
         required: true
